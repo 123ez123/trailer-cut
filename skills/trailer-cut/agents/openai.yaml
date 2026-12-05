@@ -1,0 +1,4 @@
+interface:
+  display_name: "预告片剪辑与审片"
+  short_description: "先分析画面、挑选关键台词和镜头，再剪各类型预告并复核声音与收尾"
+  default_prompt: "用 $trailer-cut 先看素材，挑出关键台词和镜头，再按我的要求剪预告并复核。"
