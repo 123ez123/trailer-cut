@@ -25,12 +25,15 @@ def main():
     ap.add_argument("--end", type=float)
     ap.add_argument("--window", type=float, default=.5)
     ap.add_argument("--drop", type=float, default=10)
+    ap.add_argument("--quiet-db", type=float, help="合并列出窗口 RMS 低于该 dBFS 值的连续区间")
     ap.add_argument("--audio", type=int, default=0)
     ap.add_argument("--expect-silent", action="store_true", help="要求无音轨的画面粗剪")
     ap.add_argument("--lock", type=Path)
     ap.add_argument("--duration", type=float)
     ap.add_argument("--tolerance", type=float, default=.05)
     a = ap.parse_args()
+    if a.quiet_db is not None and not -120 < a.quiet_db <= 0:
+        ap.error("--quiet-db 须大于 -120 且不高于 0 dBFS")
     path = a.file.resolve(strict=True)
     info = json.loads(sp.check_output(["ffprobe", "-v", "error", "-show_format", "-show_streams",
                                        "-of", "json", str(path)]))
@@ -61,6 +64,10 @@ def main():
                  "-map", f"0:a:{a.audio}", "-vn"]
         step = round(16000*a.window)
         rows = []
+        if a.quiet_db is not None:
+            out["quiet_intervals"] = []
+            quiet_power = 10 ** (a.quiet_db / 10)
+        quiet_start = None
         with sp.Popen(["ffmpeg", "-nostdin", "-v", "error", *track, "-ac", "2", "-ar", "16000",
                        "-f", "s16le", "-"], stdout=sp.PIPE) as proc:
             while True:
@@ -73,6 +80,14 @@ def main():
                 power = sum(x*x for x in block)/len(block)/(32768**2)
                 db = round(10*math.log10(max(1e-12, power)), 2)
                 t = round(a.start+len(rows)*step/16000, 5)
+                if a.quiet_db is not None:
+                    if power < quiet_power:
+                        if quiet_start is None:
+                            quiet_start = t
+                    elif quiet_start is not None:
+                        out["quiet_intervals"].append([quiet_start, t])
+                        quiet_start = None
+                    decoded_end = a.start + (len(rows)*step + len(block)//2)/16000
                 # 只把显著回落列为试听点，音乐休止本身并非错误
                 if len(data) >= step*3 and (db < -55 or
                         (rows and max(x[1] for x in rows[-max(1, round(2/a.window)):])-db >= a.drop)):
@@ -80,6 +95,8 @@ def main():
                 rows.append([t, db])
             if proc.wait() or not rows:
                 raise SystemExit("音轨解码失败，确认轨道序号及时间范围")
+        if quiet_start is not None:
+            out["quiet_intervals"].append([quiet_start, round(decoded_end, 5)])
         out["time_rms_dbfs"] = rows
         r = sp.run(["ffmpeg", "-nostdin", "-hide_banner", "-nostats", *track, "-af",
                     "ebur128=peak=true", "-f", "null", "-"], stderr=sp.PIPE, check=True)

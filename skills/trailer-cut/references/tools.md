@@ -20,7 +20,7 @@
     {"file":"film.mp4","in":30,"out":90,"visual":"手停在门把上","sound":"门外传来问话","speaker":"姐姐","line":"有人吗？","verified":true,"reason":"让观众先听见危险","reviewed":true},
     {"file":"film.mp4","in":180,"out":210,"visual":"手缩回","sound":"金属轻响","reason":"用动作留下疑问","reviewed":true}
   ],
-  "stems": {"DX":"dialogue.wav","MX":"score.wav"}
+  "stems": {"DX":"dialogue.wav","MX":"score.wav","FX":"effects.wav"}
 }
 ```
 
@@ -35,7 +35,10 @@
 ## 检查与返修
 
     python3 scripts/review.py music.wav --start 70 --end 77 --window 0.5
+    python3 scripts/review.py effects.wav --window 0.05 --quiet-db -70
     python3 scripts/review.py new.mp4 --duration 90 --lock old.mp4
+
+指定 `--quiet-db` 时，`quiet_intervals` 给出相邻低电平窗口合并后的起止秒数，均从文件开头计。对齐同一片段的原始分轨、A3 和成片分别测量。窗口越短，越能定位短暂断口；这个阈值只用来找试听点。
 
 明确要求无声画面粗剪时加 --expect-silent 检查没有音轨，意外存在音轨将返回非零。默认测第一条音轨，--audio 1 指第二条。输出各窗口的秒数与双声道 RMS dBFS，另列所选区间综合响度和真峰值。listen_at 标记接近静音或相对之前约两秒显著回落的位置，可用 --drop 调整默认 10 dB。先听前后，再决定是否有问题。总混有声音仍可能缺配乐，要单测音乐轨。嵌入片按实际帧入点换算，检查速度变化和剪短处；例如 30 fps 下入点第 6863 帧，原速从头播放时预告第 72 秒对应总片第 300.767 秒。
 

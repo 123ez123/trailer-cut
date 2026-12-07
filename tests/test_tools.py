@@ -83,6 +83,23 @@ class Tests(unittest.TestCase):
         self.assertEqual(json.loads(tool("review",out,"--expect-silent","--duration",2))["errors"],[])
         self.assertEqual(json.loads(tool("review",out,fail=True))["errors"],["no_audio"])
 
+    def test_quiet_intervals_report_absolute_times_and_partial_last_window(self):
+        from array import array
+        import wave
+        path = self.d / "stereo.wav"
+        # Anti-phase stereo represents audible signal; a mono downmix would falsely report silence.
+        samples = array("h")
+        for duration, value in [(0.15, 0), (0.10, 10000), (0.075, 0)]:
+            samples.extend([value, -value] * round(16000 * duration))
+        if sys.byteorder != "little":
+            samples.byteswap()
+        with wave.open(str(path), "wb") as f:
+            f.setparams((2, 2, 16000, 0, "NONE", ""))
+            f.writeframes(samples.tobytes())
+        report = json.loads(tool("review", path, "--start", ".05", "--window", ".05", "--quiet-db", "-70"))
+        self.assertEqual(report["quiet_intervals"], [[.05, .15], [.25, .325]])
+        self.assertEqual(report["errors"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

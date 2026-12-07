@@ -42,6 +42,7 @@
 |---|---|
 | [分析素材](skills/trailer-cut/references/select.md) | 提取场景变化与定时画面、匹配外部字幕。由具备视觉能力的 Codex 查看图格、回看动作、选择台词 |
 | [预告设计](skills/trailer-cut/references/editorial.md) | 用人物反差、冲突和声音组织素材，比较不同版本并保留证据 |
+| [动画预告与三轨交付](skills/trailer-cut/references/animation-trailers.md) | 角色版与剧情版的结构、跨集声画组接、高速动作逐帧审片，以及对白、音乐、连续音效的交接与返修 |
 | [组接与检查](skills/trailer-cut/references/tools.md) | 校验计划、生成 720p 粗剪、向达芬奇新时间线写入画面及已有分轨，检查掉音、时长和锁画 |
 
 安装只添加 Skill。执行辅助脚本需要 Python 3.10+、FFmpeg 6+、ffprobe，无第三方 Python 包。达芬奇模式另需本机 Resolve 和可用的官方 Python 脚本接口。仅分析可不连接达芬奇。脚本不会下载影片、安装模型、上传素材或调用付费 API。
